@@ -3,13 +3,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest"
   },
   "dependencies": {
     "fastify": "^5.5.0",
     "zod": "^4.0.17"
   },
   "devDependencies": {
+    "jest": "^29.7.0",
     "ts-node": "^10.9.2"
   }
 }
