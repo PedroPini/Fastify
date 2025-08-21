@@ -13,15 +13,9 @@ const fastify = Fastify({
 
 global.characters = [];
 
-// Declare a route
-fastify.get("/", async function handler(request, reply) {
-	return { characters: global.characters };
-});
-
 getJobsInfo(fastify);
 createCharacterEndpoint(fastify);
 getCharactersList(fastify);
-
 getCharactersDetail(fastify);
 createBattleEndpoint(fastify);
 // Run the server!

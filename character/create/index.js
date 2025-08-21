@@ -1,4 +1,3 @@
-import { uuid } from "zod";
 import { Character } from "../../schema/character.js";
 import JOB_RULES from "../../schema/job.js";
 export default function createCharacterEndpoint(fastify) {
