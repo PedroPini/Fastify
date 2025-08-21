@@ -17,6 +17,31 @@ export default function createBattleEndpoint(fastify) {
 		try {
 			const { characterXId, characterYId } = request.body;
 
+			// Input validation
+			if (!characterXId || !characterYId) {
+				return reply.status(400).send({
+					success: false,
+					error: "Both characterXId and characterYId are required",
+				});
+			}
+
+			if (
+				typeof characterXId !== "string" ||
+				typeof characterYId !== "string"
+			) {
+				return reply.status(400).send({
+					success: false,
+					error: "Character IDs must be strings",
+				});
+			}
+
+			if (characterXId === characterYId) {
+				return reply.status(400).send({
+					success: false,
+					error: "Cannot battle a character against itself",
+				});
+			}
+
 			// Find the two characters to battle
 			const characterX = global.characters.find((c) => c.uuid === characterXId);
 			const characterY = global.characters.find((c) => c.uuid === characterYId);
@@ -25,6 +50,14 @@ export default function createBattleEndpoint(fastify) {
 				return reply.status(400).send({
 					success: false,
 					error: "One or both characters not found",
+				});
+			}
+
+			// Check if characters are alive
+			if (characterX.health <= 0 || characterY.health <= 0) {
+				return reply.status(400).send({
+					success: false,
+					error: "Cannot battle with dead characters",
 				});
 			}
 
