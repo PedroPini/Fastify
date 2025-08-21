@@ -1,7 +1,18 @@
 import { Character } from "../../schema/character.js";
 import JOB_RULES from "../../schema/job.js";
 
+/**
+ * Creates a battle endpoint for character battles
+ * @param {import('fastify').FastifyInstance} fastify - The Fastify instance
+ * @returns {void}
+ */
 export default function createBattleEndpoint(fastify) {
+	/**
+	 * Battle endpoint handler - initiates a battle between two characters
+	 * @param {import('fastify').FastifyRequest} request - The request object
+	 * @param {import('fastify').FastifyReply} reply - The reply object
+	 * @returns {Promise<Object>} Battle result with logs and winner/loser
+	 */
 	fastify.post("/characters/battle", async function handler(request, reply) {
 		try {
 			const { characterXId, characterYId } = request.body;
@@ -46,7 +57,22 @@ export default function createBattleEndpoint(fastify) {
 	});
 }
 
-// Calculate actual stats based on job modifiers
+/**
+ * Calculate actual stats based on job modifiers
+ * @param {Object} character - The character object
+ * @param {Object} jobRules - The job rules for the character's class
+ * @param {number} jobRules.strength - Base strength stat
+ * @param {number} jobRules.dexterity - Base dexterity stat
+ * @param {number} jobRules.intelligence - Base intelligence stat
+ * @param {number} jobRules.health - Base health stat
+ * @returns {Object} Calculated stats with modifiers applied
+ * @returns {number} returns.health - Final health value
+ * @returns {number} returns.strength - Final strength value
+ * @returns {number} returns.dexterity - Final dexterity value
+ * @returns {number} returns.intelligence - Final intelligence value
+ * @returns {number} returns.attackModifier - Calculated attack modifier
+ * @returns {number} returns.speedModifier - Calculated speed modifier
+ */
 function calculateStats(character, jobRules) {
 	const strength = jobRules.strength || 0;
 	const dexterity = jobRules.dexterity || 0;
@@ -87,7 +113,21 @@ function calculateStats(character, jobRules) {
 	};
 }
 
-// Run the battle between two characters
+/**
+ * Run the battle between two characters
+ * @param {Object} characterX - First character in the battle
+ * @param {Object} characterY - Second character in the battle
+ * @param {Object} xStats - Calculated stats for character X
+ * @param {Object} yStats - Calculated stats for character Y
+ * @param {number} xStats.health - Health stat for character X
+ * @param {number} xStats.attackModifier - Attack modifier for character X
+ * @param {number} yStats.health - Health stat for character Y
+ * @param {number} yStats.attackModifier - Attack modifier for character Y
+ * @returns {Object} Battle result object
+ * @returns {Array<string>} returns.battleLog - Array of battle log messages
+ * @returns {string} returns.winner - Name of the winning character
+ * @returns {string} returns.loser - Name of the losing character
+ */
 function runBattle(characterX, characterY, xStats, yStats) {
 	const battleLog = [];
 
@@ -190,7 +230,16 @@ function runBattle(characterX, characterY, xStats, yStats) {
 	};
 }
 
-// Determine turn order based on speed + random factor
+/**
+ * Determine turn order based on speed + random factor
+ * @param {Object} characterX - First character
+ * @param {Object} characterY - Second character
+ * @param {number} xSpeedMod - Speed modifier for character X
+ * @param {number} ySpeedMod - Speed modifier for character Y
+ * @returns {Object} Turn order information
+ * @returns {Object} returns.first - The character who goes first
+ * @returns {string|null} returns.speedLog - Log message about speed comparison, null if random choice
+ */
 function determineTurnOrder(characterX, characterY, xSpeedMod, ySpeedMod) {
 	let attempts = 0;
 	const maxAttempts = 10; // Prevent infinite loops
