@@ -1,6 +1,5 @@
 // Import the framework and instantiate it
 import Fastify from "fastify";
-import { success } from "zod";
 import createBattleEndpoint from "./character/battle/index.js";
 import createCharacterEndpoint from "./character/create/index.js";
 import getCharactersDetail from "./character/list/details/index.js";

@@ -222,32 +222,7 @@ curl -X POST http://localhost:3000/characters/battle \
 }
 ```
 
-### 6. Root Endpoint
-**Endpoint:** `GET /`
 
-**Description:** Returns basic information about the server and all characters.
-
-**Example Request:**
-```bash
-curl http://localhost:3000/
-```
-
-**Response (200):**
-```json
-{
-  "characters": [
-    {
-      "uuid": "uuid-123",
-      "name": "Aragorn",
-      "job": "Warrior",
-      "health": 8,
-      "strength": 10,
-      "dexterity": 5,
-      "intelligence": 5
-    }
-  ]
-}
-```
 
 ## Complete Usage Example
 

@@ -1,4 +1,3 @@
-import { Character } from "../../schema/character.js";
 import JOB_RULES from "../../schema/job.js";
 
 /**
@@ -107,43 +106,73 @@ export default function createBattleEndpoint(fastify) {
  * @returns {number} returns.speedModifier - Calculated speed modifier
  */
 function calculateStats(character, jobRules) {
-	const strength = jobRules.strength || 0;
-	const dexterity = jobRules.dexterity || 0;
-	const intelligence = jobRules.intelligence || 0;
-	const health = jobRules.health || 0;
-
-	// Calculate attack modifier based on job rules
-	let attackModifier = 0;
-	if (character.job === "Warrior") {
-		attackModifier = Math.floor(strength * 0.8 + dexterity * 0.2);
-	} else if (character.job === "Thief") {
-		attackModifier = Math.floor(
-			strength * 0.25 + dexterity * 1.0 + intelligence * 0.25,
-		);
-	} else if (character.job === "Mage") {
-		attackModifier = Math.floor(
-			strength * 0.2 + dexterity * 0.2 + intelligence * 1.2,
-		);
-	}
-
-	// Calculate speed modifier based on job rules
-	let speedModifier = 0;
-	if (character.job === "Warrior") {
-		speedModifier = Math.floor(dexterity * 0.6 + intelligence * 0.2);
-	} else if (character.job === "Thief") {
-		speedModifier = Math.floor(dexterity * 0.8);
-	} else if (character.job === "Mage") {
-		speedModifier = Math.floor(dexterity * 0.4 + strength * 0.1);
-	}
+	const baseStats = extractBaseStats(jobRules);
+	const attackModifier = calculateAttackModifier(character.job, baseStats);
+	const speedModifier = calculateSpeedModifier(character.job, baseStats);
 
 	return {
-		health,
-		strength,
-		dexterity,
-		intelligence,
+		...baseStats,
 		attackModifier,
 		speedModifier,
 	};
+}
+
+/**
+ * Extract base stats from job rules
+ * @param {Object} jobRules - The job rules object
+ * @returns {Object} Base stats object
+ */
+function extractBaseStats(jobRules) {
+	return {
+		strength: jobRules.strength || 0,
+		dexterity: jobRules.dexterity || 0,
+		intelligence: jobRules.intelligence || 0,
+		health: jobRules.health || 0,
+	};
+}
+
+/**
+ * Calculate attack modifier based on job and stats
+ * @param {string} job - The character's job class
+ * @param {Object} stats - Base stats object
+ * @returns {number} Calculated attack modifier
+ */
+function calculateAttackModifier(job, stats) {
+	const { strength, dexterity, intelligence } = stats;
+
+	switch (job) {
+		case "Warrior":
+			return Math.floor(strength * 0.8 + dexterity * 0.2);
+		case "Thief":
+			return Math.floor(
+				strength * 0.25 + dexterity * 1.0 + intelligence * 0.25,
+			);
+		case "Mage":
+			return Math.floor(strength * 0.2 + dexterity * 0.2 + intelligence * 1.2);
+		default:
+			return 0;
+	}
+}
+
+/**
+ * Calculate speed modifier based on job and stats
+ * @param {string} job - The character's job class
+ * @param {Object} stats - Base stats object
+ * @returns {number} Calculated speed modifier
+ */
+function calculateSpeedModifier(job, stats) {
+	const { strength, dexterity, intelligence } = stats;
+
+	switch (job) {
+		case "Warrior":
+			return Math.floor(dexterity * 0.6 + intelligence * 0.2);
+		case "Thief":
+			return Math.floor(dexterity * 0.8);
+		case "Mage":
+			return Math.floor(dexterity * 0.4 + strength * 0.1);
+		default:
+			return 0;
+	}
 }
 
 /**
@@ -164,14 +193,11 @@ function calculateStats(character, jobRules) {
 function runBattle(characterX, characterY, xStats, yStats) {
 	const battleLog = [];
 
-	// Battle start
-	battleLog.push(
-		`Battle between ${characterX.name} (${characterX.job}) - ${xStats.health} HP and ${characterY.name} (${characterY.job}) - ${yStats.health} HP begins!`,
-	);
+	// Initialize battle
+	initializeBattle(battleLog, characterX, characterY, xStats, yStats);
 
 	let xCurrentHP = xStats.health;
 	let yCurrentHP = yStats.health;
-	let round = 1;
 
 	while (xCurrentHP > 0 && yCurrentHP > 0) {
 		// Determine turn order for this round
@@ -182,62 +208,121 @@ function runBattle(characterX, characterY, xStats, yStats) {
 			yStats.speedModifier,
 		);
 
+		// Execute round based on turn order
 		if (turnOrder.first === characterX) {
-			// Character X goes first
-			if (turnOrder.speedLog) {
-				battleLog.push(turnOrder.speedLog);
-			}
-
-			// Character X attacks Character Y
-			const xDamage = Math.floor(Math.random() * (xStats.attackModifier + 1));
+			executeRound(battleLog, turnOrder);
+			// Update HP after attacks
+			const xDamage = calculateDamage(xStats.attackModifier);
 			yCurrentHP = Math.max(0, yCurrentHP - xDamage);
-			battleLog.push(
-				`${characterX.name} attacks ${characterY.name} for ${xDamage} damage, ${characterY.name} has ${yCurrentHP} HP remaining.`,
-			);
+			logAttack(battleLog, characterX, characterY, xDamage, yCurrentHP);
 
-			// Check if Y is defeated
 			if (yCurrentHP <= 0) break;
 
-			// Character Y attacks Character X
-			const yDamage = Math.floor(Math.random() * (yStats.attackModifier + 1));
+			const yDamage = calculateDamage(yStats.attackModifier);
 			xCurrentHP = Math.max(0, xCurrentHP - yDamage);
-			battleLog.push(
-				`${characterY.name} attacks ${characterX.name} for ${yDamage} damage, ${characterX.name} has ${xCurrentHP} HP remaining.`,
-			);
+			logAttack(battleLog, characterY, characterX, yDamage, xCurrentHP);
 		} else {
-			// Character Y goes first
-			if (turnOrder.speedLog) {
-				battleLog.push(turnOrder.speedLog);
-			}
-
-			// Character Y attacks Character X
-			const yDamage = Math.floor(Math.random() * (yStats.attackModifier + 1));
+			executeRound(battleLog, turnOrder);
+			// Update HP after attacks
+			const yDamage = calculateDamage(yStats.attackModifier);
 			xCurrentHP = Math.max(0, xCurrentHP - yDamage);
-			battleLog.push(
-				`${characterY.name} attacks ${characterX.name} for ${yDamage} damage, ${characterX.name} has ${xCurrentHP} HP remaining.`,
-			);
+			logAttack(battleLog, characterY, characterX, yDamage, xCurrentHP);
 
-			// Check if X is defeated
 			if (xCurrentHP <= 0) break;
 
-			// Character X attacks Character Y
-			const xDamage = Math.floor(Math.random() * (xStats.attackModifier + 1));
+			const xDamage = calculateDamage(xStats.attackModifier);
 			yCurrentHP = Math.max(0, yCurrentHP - xDamage);
-			battleLog.push(
-				`${characterX.name} attacks ${characterY.name} for ${xDamage} damage, ${characterY.name} has ${yCurrentHP} HP remaining.`,
-			);
+			logAttack(battleLog, characterX, characterY, xDamage, yCurrentHP);
 		}
 
 		// Add ellipsis if battle continues
 		if (xCurrentHP > 0 && yCurrentHP > 0) {
 			battleLog.push("...");
 		}
-
-		round++;
 	}
 
-	// Determine winner and add final log
+	// Determine and log battle result
+	const battleResult = determineBattleResult(
+		characterX,
+		characterY,
+		xCurrentHP,
+		yCurrentHP,
+	);
+	battleLog.push(battleResult.finalLog);
+
+	// Update character health in global storage
+	updateCharacterHealth(
+		battleResult.winner,
+		battleResult.loser,
+		battleResult.winnerHP,
+	);
+
+	return {
+		battleLog,
+		winner: battleResult.winner.name,
+		loser: battleResult.loser.name,
+	};
+}
+
+/**
+ * Initialize the battle with opening message
+ * @param {Array<string>} battleLog - Array to store battle messages
+ * @param {Object} characterX - First character
+ * @param {Object} characterY - Second character
+ * @param {Object} xStats - Stats for character X
+ * @param {Object} yStats - Stats for character Y
+ */
+function initializeBattle(battleLog, characterX, characterY, xStats, yStats) {
+	battleLog.push(
+		`Battle between ${characterX.name} (${characterX.job}) - ${xStats.health} HP and ${characterY.name} (${characterY.job}) - ${yStats.health} HP begins!`,
+	);
+}
+
+/**
+ * Execute a single round of battle
+ * @param {Array<string>} battleLog - Array to store battle messages
+ * @param {Object} turnOrder - Turn order information
+ */
+function executeRound(battleLog, turnOrder) {
+	if (turnOrder.speedLog) {
+		battleLog.push(turnOrder.speedLog);
+	}
+}
+
+/**
+ * Calculate random damage based on attack modifier
+ * @param {number} attackModifier - The attack modifier value
+ * @returns {number} Calculated damage
+ */
+function calculateDamage(attackModifier) {
+	return Math.floor(Math.random() * (attackModifier + 1));
+}
+
+/**
+ * Log an attack action in the battle log
+ * @param {Array<string>} battleLog - Array to store battle messages
+ * @param {Object} attacker - The attacking character
+ * @param {Object} target - The target character
+ * @param {number} damage - Damage dealt
+ * @param {number} targetRemainingHP - Target's remaining HP
+ */
+function logAttack(battleLog, attacker, target, damage, targetRemainingHP) {
+	battleLog.push(
+		`${attacker.name} attacks ${target.name} for ${damage} damage, ${target.name} has ${targetRemainingHP} HP remaining.`,
+	);
+}
+
+/**
+ * Determine the final battle result
+ * @param {Object} characterX - First character
+ * @param {Object} characterY - Second character
+ * @param {number} xCurrentHP - Current HP of character X
+ * @param {number} yCurrentHP - Current HP of character Y
+ * @returns {Object} Battle result with winner, loser, and final log
+ */
+function determineBattleResult(characterX, characterY, xCurrentHP, yCurrentHP) {
 	let winner, loser, winnerHP;
+
 	if (xCurrentHP <= 0) {
 		winner = characterY;
 		loser = characterX;
@@ -248,19 +333,25 @@ function runBattle(characterX, characterY, xStats, yStats) {
 		winnerHP = xCurrentHP;
 	}
 
-	battleLog.push(
-		`${winner.name} wins the battle! ${winner.name} still has ${winnerHP} HP remaining!`,
-	);
-
-	// Update character health in global storage
-	loser.health = 0;
-	winner.health = winnerHP;
+	const finalLog = `${winner.name} wins the battle! ${winner.name} still has ${winnerHP} HP remaining!`;
 
 	return {
-		battleLog,
-		winner: winner.name,
-		loser: loser.name,
+		winner,
+		loser,
+		winnerHP,
+		finalLog,
 	};
+}
+
+/**
+ * Update character health in global storage after battle
+ * @param {Object} winner - The winning character
+ * @param {Object} loser - The losing character
+ * @param {number} winnerHP - Winner's remaining HP
+ */
+function updateCharacterHealth(winner, loser, winnerHP) {
+	loser.health = 0;
+	winner.health = winnerHP;
 }
 
 /**
