@@ -15,12 +15,3 @@ export const Character = z.object({
 	job: z.enum(JobEnum),
 });
 
-// health: z.number().int().min(0).max(100).default(100),
-// 	strength: z.number().int().min(0).max(100),
-// 	dexterity: z.number().int().min(0).max(100),
-// 	intelligence: z.number().int().min(0).max(100),
-// the parsed result is validated and type safe!
-// const data = Character.parse(input);
-
-// so you can use it with confidence :)
-// console.log(data.name);
